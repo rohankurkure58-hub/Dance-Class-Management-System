@@ -1,0 +1,4 @@
+id,name,specialty,phone,email,availability,rate,status
+1,Isabella Fontaine,Ballet,555-1001,isa.f@danceflow.com,Mon–Thu evenings,45,Active
+2,Marcus Reid,Hip-Hop,555-1002,marcus.r@danceflow.com,Tue–Sat afternoons,40,Active
+3,Elena Vargas,Salsa,555-1003,elena.v@danceflow.com,Weekends,38,On Leave

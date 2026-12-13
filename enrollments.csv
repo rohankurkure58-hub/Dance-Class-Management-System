@@ -1,0 +1,5 @@
+id,student_id,class_id,date,payment
+1,1,1,2026-01-05,Paid
+2,2,2,2026-02-11,Paid
+3,4,2,2026-02-15,Pending
+4,3,3,2026-03-02,Overdue

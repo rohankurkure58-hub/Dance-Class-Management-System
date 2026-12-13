@@ -1,0 +1,5 @@
+id,name,age,phone,email,level,enroll_date,status
+1,Ava Martinez,12,555-0101,ava.m@mail.com,Beginner,2026-01-05,Active
+2,Liam Chen,16,555-0102,liam.c@mail.com,Intermediate,2026-02-11,Active
+3,Sofia Rossi,9,555-0103,sofia.r@mail.com,Beginner,2026-03-02,Trial
+4,Noah Kim,21,555-0104,noah.k@mail.com,Advanced,2025-09-14,Active

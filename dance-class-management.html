@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DanceFlow Studio — Class Management System</title>
+<style>
+  :root{
+    --bg:#0f0e17; --panel:#1a1926; --panel2:#232134; --accent:#ff6ac2;
+    --accent2:#7f5af0; --text:#fffffe; --muted:#a7a9be; --ok:#2cb67d; --warn:#ffd166; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Arial,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh;}
+  header{background:linear-gradient(135deg,#1a1926,#232134); padding:18px 30px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border-bottom:3px solid var(--accent);}
+  header h1{font-size:1.5rem; letter-spacing:1px;}
+  header h1 span{color:var(--accent);}
+  .toolbar button{margin-left:8px;}
+  .tabs{display:flex; background:var(--panel); padding:0 20px; gap:4px; flex-wrap:wrap;}
+  .tab{padding:14px 24px; cursor:pointer; background:transparent; color:var(--muted); border:none; font-size:1rem; border-bottom:3px solid transparent; transition:.2s;}
+  .tab.active{color:var(--text); border-bottom-color:var(--accent); font-weight:600;}
+  .tab:hover{color:var(--text);}
+  .container{padding:24px; max-width:1200px; margin:0 auto;}
+  .card{background:var(--panel); border-radius:12px; padding:20px; margin-bottom:22px; box-shadow:0 4px 15px rgba(0,0,0,.35);}
+  .card h2{font-size:1.1rem; margin-bottom:14px; color:var(--accent);}
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:22px;}
+  .stat{background:var(--panel); border-radius:12px; padding:16px; text-align:center; border-top:3px solid var(--accent2);}
+  .stat b{font-size:1.9rem; display:block; color:var(--accent);}
+  .stat small{color:var(--muted);}
+  form{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; align-items:end;}
+  label{font-size:.8rem; color:var(--muted); display:block; margin-bottom:4px;}
+  input,select{width:100%; padding:9px 10px; border-radius:8px; border:1px solid #39364d; background:var(--panel2); color:var(--text); font-size:.9rem;}
+  input:focus,select:focus{outline:none; border-color:var(--accent);}
+  button{cursor:pointer; border:none; border-radius:8px; padding:9px 16px; font-size:.9rem; font-weight:600; transition:.15s;}
+  .btn-primary{background:var(--accent); color:#0f0e17;}
+  .btn-primary:hover{background:#ff8bd1;}
+  .btn-ghost{background:var(--panel2); color:var(--text); border:1px solid #39364d;}
+  .btn-ghost:hover{border-color:var(--accent);}
+  .btn-danger{background:transparent; color:var(--bad); padding:4px 8px; font-size:.85rem;}
+  .btn-warn{background:transparent; color:var(--warn); padding:4px 8px; font-size:.85rem;}
+  table{width:100%; border-collapse:collapse; font-size:.88rem;}
+  th,td{padding:10px 12px; text-align:left; border-bottom:1px solid #2c2a3d;}
+  th{color:var(--muted); text-transform:uppercase; font-size:.72rem; letter-spacing:1px;}
+  tr:hover td{background:#1f1d2e;}
+  .badge{padding:3px 10px; border-radius:20px; font-size:.75rem; font-weight:600;}
+  .b-ok{background:rgba(44,182,125,.18); color:var(--ok);}
+  .b-warn{background:rgba(255,209,102,.15); color:var(--warn);}
+  .b-bad{background:rgba(255,107,107,.15); color:var(--bad);}
+  .search-row{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .search-row input{max-width:320px;}
+  .empty{color:var(--muted); text-align:center; padding:24px;}
+  .toast{position:fixed; bottom:24px; right:24px; background:var(--ok); color:#06251a; padding:12px 22px; border-radius:10px; font-weight:600; opacity:0; transition:.3s; z-index:99;}
+  .toast.show{opacity:1;}
+  .section{display:none;} .section.active{display:block;}
+  .hint{color:var(--muted); font-size:.82rem; margin-top:10px;}
+  @media(max-width:640px){ table{font-size:.78rem;} th,td{padding:7px 6px;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💃 DanceFlow <span>Studio</span> Manager</h1>
+  <div class="toolbar">
+    <button class="btn-ghost" onclick="exportAll()">⬇ Export CSV</button>
+    <button class="btn-ghost" onclick="document.getElementById('csvImport').click()">⬆ Import CSV</button>
+    <input type="file" id="csvImport" accept=".csv" style="display:none" onchange="importCSV(event)">
+    <button class="btn-ghost" onclick="clearAll()">🗑 Reset Data</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="dashboard" onclick="showTab('dashboard',this)">📊 Dashboard</button>
+  <button class="tab" data-tab="students" onclick="showTab('students',this)">🎓 Students</button>
+  <button class="tab" data-tab="teachers" onclick="showTab('teachers',this)">👯 Teachers / Staff</button>
+  <button class="tab" data-tab="classes" onclick="showTab('classes',this)">📅 Classes</button>
+  <button class="tab" data-tab="enroll" onclick="showTab('enroll',this)">📝 Enrollment</button>
+</nav>
+
+<main class="container">
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="section active">
+    <div class="stats" id="statCards"></div>
+    <div class="card">
+      <h2>Class Fill Levels</h2>
+      <div id="fillBars"></div>
+    </div>
+  </section>
+
+  <!-- STUDENTS -->
+  <section id="students" class="section">
+    <div class="card">
+      <h2>Add / Edit Student</h2>
+      <form id="studentForm" onsubmit="saveStudent(event)">
+        <input type="hidden" id="s_id">
+        <div><label>Full Name *</label><input id="s_name" required></div>
+        <div><label>Age</label><input id="s_age" type="number" min="3" max="99"></div>
+        <div><label>Phone</label><input id="s_phone"></div>
+        <div><label>Email</label><input id="s_email" type="email"></div>
+        <div><label>Dance Level</label>
+          <select id="s_level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+        </div>
+        <div><label>Enrollment Date</label><input id="s_date" type="date"></div>
+        <div><label>Status</label>
+          <select id="s_status"><option>Active</option><option>Inactive</option><option>Trial</option></select>
+        </div>
+        <div><button class="btn-primary" type="submit">Save Student</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Student Database</h2>
+      <div class="search-row">
+        <input id="studentSearch" placeholder="🔍 Search students..." oninput="renderStudents()">
+        <button class="btn-ghost" onclick="downloadCSV('students')">Download students.csv</button>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Email</th><th>Level</th><th>Enrolled</th><th>Status</th><th></th></tr></thead>
+        <tbody id="studentTable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- TEACHERS -->
+  <section id="teachers" class="section">
+    <div class="card">
+      <h2>Add / Edit Teacher</h2>
+      <form id="teacherForm" onsubmit="saveTeacher(event)">
+        <input type="hidden" id="t_id">
+        <div><label>Full Name *</label><input id="t_name" required></div>
+        <div><label>Specialty</label>
+          <select id="t_specialty"><option>Ballet</option><option>Hip-Hop</option><option>Salsa</option><option>Contemporary</option><option>Jazz</option><option>Tap</option></select>
+        </div>
+        <div><label>Phone</label><input id="t_phone"></div>
+        <div><label>Email</label><input id="t_email" type="email"></div>
+        <div><label>Availability</label><input id="t_avail" placeholder="e.g. Mon–Fri evenings"></div>
+        <div><label>Hourly Rate ($)</label><input id="t_rate" type="number" min="0" step="0.01"></div>
+        <div><label>Status</label>
+          <select id="t_status"><option>Active</option><option>On Leave</option><option>Contract</option></select>
+        </div>
+        <div><button class="btn-primary" type="submit">Save Teacher</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Staff Directory</h2>
+      <div class="search-row">
+        <input id="teacherSearch" placeholder="🔍 Search teachers..." oninput="renderTeachers()">
+        <button class="btn-ghost" onclick="downloadCSV('teachers')">Download teachers.csv</button>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>ID</th><th>Name</th><th>Specialty</th><th>Phone</th><th>Email</th><th>Availability</th><th>Rate/hr</th><th>Status</th><th></th></tr></thead>
+        <tbody id="teacherTable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- CLASSES -->
+  <section id="classes" class="section">
+    <div class="card">
+      <h2>Add / Edit Class</h2>
+      <form id="classForm" onsubmit="saveClass(event)">
+        <input type="hidden" id="c_id">
+        <div><label>Class Name *</label><input id="c_name" required></div>
+        <div><label>Teacher</label><select id="c_teacher"></select></div>
+        <div><label>Schedule</label><input id="c_schedule" placeholder="e.g. Mon & Wed 6:00 PM"></div>
+        <div><label>Capacity</label><input id="c_cap" type="number" min="1" value="15"></div>
+        <div><label>Room</label><input id="c_room" placeholder="Studio A"></div>
+        <div><label>Monthly Fee ($)</label><input id="c_fee" type="number" min="0" step="0.01"></div>
+        <div><button class="btn-primary" type="submit">Save Class</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Class Schedule</h2>
+      <div class="search-row">
+        <input id="classSearch" placeholder="🔍 Search classes..." oninput="renderClasses()">
+        <button class="btn-ghost" onclick="downloadCSV('classes')">Download classes.csv</button>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>ID</th><th>Class</th><th>Teacher</th><th>Schedule</th><th>Room</th><th>Enrolled/Cap</th><th>Fee</th><th></th></tr></thead>
+        <tbody id="classTable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ENROLLMENT -->
+  <section id="enroll" class="section">
+    <div class="card">
+      <h2>Enroll Student in Class</h2>
+      <form id="enrollForm" onsubmit="saveEnrollment(event)">
+        <div><label>Student</label><select id="e_student"></select></div>
+        <div><label>Class</label><select id="e_class"></select></div>
+        <div><label>Date Enrolled</label><input id="e_date" type="date"></div>
+        <div><label>Payment Status</label>
+          <select id="e_pay"><option>Paid</option><option>Pending</option><option>Overdue</option></select>
+        </div>
+        <div><button class="btn-primary" type="submit">Enroll</button></div>
+      </form>
+      <p class="hint">⚠️ A student cannot be enrolled twice in the same class, and classes at full capacity are blocked.</p>
+    </div>
+    <div class="card">
+      <h2>Enrollment Records</h2>
+      <div class="search-row">
+        <input id="enrollSearch" placeholder="🔍 Search enrollments..." oninput="renderEnrollments()">
+        <button class="btn-ghost" onclick="downloadCSV('enrollments')">Download enrollments.csv</button>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>ID</th><th>Student</th><th>Class</th><th>Date</th><th>Payment</th><th></th></tr></thead>
+        <tbody id="enrollTable"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CSV ENGINE + STORE ============ */
+const DB_KEY = 'danceflow_db_v1';
+const HEADERS = {
+  students: ['id','name','age','phone','email','level','enroll_date','status'],
+  teachers: ['id','name','specialty','phone','email','availability','rate','status'],
+  classes:  ['id','name','teacher_id','schedule','room','capacity','fee'],
+  enrollments: ['id','student_id','class_id','date','payment']
+};
+
+function seedData(){
+  return {
+    students: [
+      {id:1,name:'Ava Martinez',age:12,phone:'555-0101',email:'ava.m@mail.com',level:'Beginner',enroll_date:'2026-01-05',status:'Active'},
+      {id:2,name:'Liam Chen',age:16,phone:'555-0102',email:'liam.c@mail.com',level:'Intermediate',enroll_date:'2026-02-11',status:'Active'},
+      {id:3,name:'Sofia Rossi',age:9,phone:'555-0103',email:'sofia.r@mail.com',level:'Beginner',enroll_date:'2026-03-02',status:'Trial'},
+      {id:4,name:'Noah Kim',age:21,phone:'555-0104',email:'noah.k@mail.com',level:'Advanced',enroll_date:'2025-09-14',status:'Active'}
+    ],
+    teachers: [
+      {id:1,name:'Isabella Fontaine',specialty:'Ballet',phone:'555-1001',email:'isa.f@danceflow.com',availability:'Mon–Thu evenings',rate:45,status:'Active'},
+      {id:2,name:'Marcus Reid',specialty:'Hip-Hop',phone:'555-1002',email:'marcus.r@danceflow.com',availability:'Tue–Sat afternoons',rate:40,status:'Active'},
+      {id:3,name:'Elena Vargas',specialty:'Salsa',phone:'555-1003',email:'elena.v@danceflow.com',availability:'Weekends',rate:38,status:'On Leave'}
+    ],
+    classes: [
+      {id:1,name:'Ballet Basics',teacher_id:1,schedule:'Mon & Wed 5:00 PM',room:'Studio A',capacity:12,fee:80},
+      {id:2,name:'Hip-Hop Youth',teacher_id:2,schedule:'Tue & Thu 6:30 PM',room:'Studio B',capacity:15,fee:65},
+      {id:3,name:'Salsa Beginners',teacher_id:3,schedule:'Sat 10:00 AM',room:'Studio A',capacity:10,fee:70}
+    ],
+    enrollments: [
+      {id:1,student_id:1,class_id:1,date:'2026-01-05',payment:'Paid'},
+      {id:2,student_id:2,class_id:2,date:'2026-02-11',payment:'Paid'},
+      {id:3,student_id:4,class_id:2,date:'2026-02-15',payment:'Pending'},
+      {id:4,student_id:3,class_id:3,date:'2026-03-02',payment:'Overdue'}
+    ]
+  };
+}
+
+let db = load();
+function load(){
+  try{ const raw = localStorage.getItem(DB_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return seedData();
+}
+function persist(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function nextId(arr){ return arr.length ? Math.max(...arr.map(x=>x.id))+1 : 1; }
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function studentName(id){ const s=db.students.find(x=>x.id===+id); return s?s.name:'—'; }
+function className(id){ const c=db.classes.find(x=>x.id===+id); return c?c.name:'—'; }
+function teacherName(id){ const t=db.teachers.find(x=>x.id===+id); return t?t.name:'—'; }
+function enrolledCount(classId){ return db.enrollments.filter(e=>e.class_id===+classId).length; }
+
+/* ============ CSV HELPERS ============ */
+function toCSV(rows, headers){
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  return headers.map(q).join(',') + '\n' + rows.map(r=>headers.map(h=>q(r[h])).join(',')).join('\n');
+}
+function parseCSV(text){
+  const rows=[]; let row=[], cur='', inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; }
+      else cur+=ch;
+    } else if(ch==='"') inQ=true;
+    else if(ch===','){ row.push(cur); cur=''; }
+    else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&text[i+1]==='\n') i++;
+      row.push(cur); cur='';
+      if(row.some(c=>c!=='')) rows.push(row);
+      row=[];
+    } else cur+=ch;
+  }
+  if(cur!==''||row.length){ row.push(cur); if(row.some(c=>c!=='')) rows.push(row); }
+  return rows;
+}
+function downloadCSV(type){
+  const blob = new Blob([toCSV(db[type], HEADERS[type])], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = type + '.csv'; a.click();
+  URL.revokeObjectURL(a.href); toast(type + '.csv downloaded');
+}
+function exportAll(){
+  ['students','teachers','classes','enrollments'].forEach((t,i)=>setTimeout(()=>downloadCSV(t), i*400));
+}
+function importCSV(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const rows = parseCSV(e.target.result);
+    if(rows.length<2) return toast('CSV is empty');
+    const headers = rows[0].map(h=>h.trim().toLowerCase());
+    let matched = null;
+    for(const type of Object.keys(HEADERS)){
+      const score = HEADERS[type].filter(h=>headers.includes(h)).length;
+      if(score>=3){ matched=type; break; }
+    }
+    if(!matched) return toast('Could not detect CSV type (headers must match a table)');
+    let imported=0;
+    rows.slice(1).forEach(r=>{
+      const obj={};
+      headers.forEach((h,i)=> obj[h]=r[i]??'');
+      obj.id = +obj.id || nextId(db[matched]);
+      if(matched==='enrollments' && db.enrollments.some(x=>x.student_id==obj.student_id&&x.class_id==obj.class_id)) return;
+      if(!db[matched].some(x=>x.id===obj.id)) db[matched].push(obj);
+      imported++;
+    });
+    persist(); renderAll(); toast(imported+' rows imported into '+matched);
+  };
+  reader.readAsText(file); ev.target.value='';
+}
+function clearAll(){
+  if(confirm('Delete ALL data and restore sample data?')){
+    db = seedData(); persist(); renderAll(); toast('Data reset');
+  }
+}
+
+/* ============ CRUD ============ */
+function saveStudent(e){
+  e.preventDefault();
+  const id = +document.getElementById('s_id').value || nextId(db.students);
+  const obj = { id, name:s_name.value.trim(), age:s_age.value, phone:s_phone.value.trim(),
+    email:s_email.value.trim(), level:s_level.value, enroll_date:s_date.value||new Date().toISOString().slice(0,10), status:s_status.value };
+  const i = db.students.findIndex(x=>x.id===id);
+  if(i>=0) db.students[i]=obj; else db.students.push(obj);
+  persist(); e.target.reset(); document.getElementById('s_id').value=''; renderAll(); toast('Student saved');
+}
+function editStudent(id){
+  const s = db.students.find(x=>x.id===id); if(!s) return;
+  s_id.value=s.id; s_name.value=s.name; s_age.value=s.age; s_phone.value=s.phone;
+  s_email.value=s.email; s_level.value=s.level; s_date.value=s.enroll_date; s_status.value=s.status;
+  showTab('students', document.querySelector('[data-tab=students]'));
+}
+function deleteRow(type,id){
+  if(!confirm('Delete this record?')) return;
+  db[type] = db[type].filter(x=>x.id!==id);
+  if(type==='classes') db.enrollments = db.enrollments.filter(e=>e.class_id!==id);
+  if(type==='students') db.enrollments = db.enrollments.filter(e=>e.student_id!==id);
+  persist(); renderAll(); toast('Deleted');
+}
+
+function saveTeacher(e){
+  e.preventDefault();
+  const id = +document.getElementById('t_id').value || nextId(db.teachers);
+  const obj = { id, name:t_name.value.trim(), specialty:t_specialty.value, phone:t_phone.value.trim(),
+    email:t_email.value.trim(), availability:t_avail.value.trim(), rate:t_rate.value, status:t_status.value };
+  const i = db.teachers.findIndex(x=>x.id===id);
+  if(i>=0) db.teachers[i]=obj; else db.teachers.push(obj);
+  persist(); e.target.reset(); document.getElementById('t_id').value=''; renderAll(); toast('Teacher saved');
+}
+function editTeacher(id){
+  const t = db.teachers.find(x=>x.id===id); if(!t) return;
+  t_id.value=t.id; t_name.value=t.name; t_specialty.value=t.specialty; t_phone.value=t.phone;
+  t_email.value=t.email; t_avail.value=t.availability; t_rate.value=t.rate; t_status.value=t.status;
+  showTab('teachers', document.querySelector('[data-tab=teachers]'));
+}
+
+function saveClass(e){
+  e.preventDefault();
+  const id = +document.getElementById('c_id').value || nextId(db.classes);
+  const obj = { id, name:c_name.value.trim(), teacher_id:+c_teacher.value, schedule:c_schedule.value.trim(),
+    room:c_room.value.trim(), capacity:+c_cap.value||15, fee:c_fee.value };
+  const i = db.classes.findIndex(x=>x.id===id);
+  if(i>=0) db.classes[i]=obj; else db.classes.push(obj);
+  persist(); e.target.reset(); renderAll(); toast('Class saved');
+}
+function editClass(id){
+  const c = db.classes.find(x=>x.id===id); if(!c) return;
+  c_id.value=c.id; c_name.value=c.name; c_teacher.value=c.teacher_id; c_schedule.value=c.schedule;
+  c_room.value=c.room; c_cap.value=c.capacity; c_fee.value=c.fee;
+  showTab('classes', document.querySelector('[data-tab=classes]'));
+}
+
+function saveEnrollment(e){
+  e.preventDefault();
+  const sid=+e_student.value, cid=+e_class.value;
+  if(db.enrollments.some(x=>x.student_id===sid&&x.class_id===cid)) return toast('Already enrolled in this class');
+  const cls = db.classes.find(x=>x.id===cid);
+  if(cls && enrolledCount(cid) >= +cls.capacity) return toast('Class is at full capacity');
+  db.enrollments.push({ id:nextId(db.enrollments), student_id:sid, class_id:cid,
+    date:e_date.value||new Date().toISOString().slice(0,10), payment:e_pay.value });
+  persist(); e.target.reset(); renderAll(); toast('Student enrolled 🎉');
+}
+
+/* ============ RENDER ============ */
+function badge(v){
+  const cls = v==='Active'||v==='Paid' ? 'b-ok' : (v==='Pending'||v==='Trial'||v==='Contract'||v==='On Leave') ? 'b-warn' : 'b-bad';
+  return `<span class="badge ${cls}">${esc(v)}</span>`;
+}
+function renderStats(){
+  const paid = db.enrollments.filter(e=>e.payment==='Paid').length;
+  const rev = db.enrollments.filter(e=>e.payment==='Paid')
+    .reduce((s,e)=>{ const c=db.classes.find(x=>x.id===e.class_id); return s+(c?+c.fee:0); },0);
+  document.getElementById('statCards').innerHTML = `
+    <div class="stat"><b>${db.students.length}</b><small>Students Enrolled</small></div>
+    <div class="stat"><b>${db.teachers.length}</b><small>Teaching Staff</small></div>
+    <div class="stat"><b>${db.classes.length}</b><small>Active Classes</small></div>
+    <div class="stat"><b>${db.enrollments.length}</b><small>Total Enrollments</small></div>
+    <div class="stat"><b>$${rev}</b><small>Collected Monthly Fees</small></div>
+    <div class="stat"><b>${paid}</b><small>Paid Enrollments</small></div>`;
+  document.getElementById('fillBars').innerHTML = db.classes.map(c=>{
+    const n = enrolledCount(c.id), pct = Math.min(100, Math.round(n/c.capacity*100));
+    const col = pct>=100 ? 'var(--bad)' : pct>=75 ? 'var(--warn)' : 'var(--ok)';
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:5px">
+        <span>${esc(c.name)} — ${teacherName(c.teacher_id)}</span><span>${n}/${c.capacity}</span></div>
+      <div style="background:var(--panel2);border-radius:8px;height:12px">
+        <div style="width:${pct}%;background:${col};height:12px;border-radius:8px;transition:width .5s"></div></div></div>`;
+  }).join('') || '<p class="empty">No classes yet</p>';
+}
+function renderStudents(){
+  const q = studentSearch.value.toLowerCase();
+  const rows = db.students.filter(s=>Object.values(s).join(' ').toLowerCase().includes(q));
+  studentTable.innerHTML = rows.map(s=>`<tr>
+    <td>${s.id}</td><td>${esc(s.name)}</td><td>${esc(s.age)}</td><td>${esc(s.phone)}</td>
+    <td>${esc(s.email)}</td><td>${esc(s.level)}</td><td>${esc(s.enroll_date)}</td><td>${badge(s.status)}</td>
+    <td><button class="btn-warn" onclick="editStudent(${s.id})">✏️</button>
+        <button class="btn-danger" onclick="deleteRow('students',${s.id})">✖</button></td></tr>`).join('')
+    || '<tr><td colspan="9" class="empty">No students found</td></tr>';
+}
+function renderTeachers(){
+  const q = teacherSearch.value.toLowerCase();
+  const rows = db.teachers.filter(t=>Object.values(t).join(' ').toLowerCase().includes(q));
+  teacherTable.innerHTML = rows.map(t=>`<tr>
+    <td>${t.id}</td><td>${esc(t.name)}</td><td>${esc(t.specialty)}</td><td>${esc(t.phone)}</td>
+    <td>${esc(t.email)}</td><td>${esc(t.availability)}</td><td>$${esc(t.rate)}</td><td>${badge(t.status)}</td>
+    <td><button class="btn-warn" onclick="editTeacher(${t.id})">✏️</button>
+        <button class="btn-danger" onclick="deleteRow('teachers',${t.id})">✖</button></td></tr>`).join('')
+    || '<tr><td colspan="9" class="empty">No teachers found</td></tr>';
+}
+function renderClasses(){
+  const q = classSearch.value.toLowerCase();
+  const rows = db.classes.filter(c=>(Object.values(c).join(' ')+teacherName(c.teacher_id)).toLowerCase().includes(q));
+  classTable.innerHTML = rows.map(c=>{
+    const n = enrolledCount(c.id), full = n>=+c.capacity;
+    return `<tr><td>${c.id}</td><td>${esc(c.name)}</td><td>${esc(teacherName(c.teacher_id))}</td>
+    <td>${esc(c.schedule)}</td><td>${esc(c.room)}</td>
+    <td>${full?'<span class="badge b-bad">FULL</span> ':''}${n}/${esc(c.capacity)}</td><td>$${esc(c.fee)}</td>
+    <td><button class="btn-warn" onclick="editClass(${c.id})">✏️</button>
+        <button class="btn-danger" onclick="deleteRow('classes',${c.id})">✖</button></td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="empty">No classes found</td></tr>';
+  c_teacher.innerHTML = db.teachers.map(t=>`<option value="${t.id}">${esc(t.name)} (${esc(t.specialty)})</option>`).join('');
+}
+function renderEnrollments(){
+  const q = enrollSearch.value.toLowerCase();
+  const rows = db.enrollments.filter(e=>(studentName(e.student_id)+className(e.class_id)+e.payment).toLowerCase().includes(q));
+  enrollTable.innerHTML = rows.map(e=>`<tr>
+    <td>${e.id}</td><td>${esc(studentName(e.student_id))}</td><td>${esc(className(e.class_id))}</td>
+    <td>${esc(e.date)}</td><td>${badge(e.payment)}</td>
+    <td><button class="btn-danger" onclick="deleteRow('enrollments',${e.id})">✖</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">No enrollments found</td></tr>';
+  e_student.innerHTML = db.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  e_class.innerHTML = db.classes.map(c=>{
+    const n = enrolledCount(c.id);
+    return `<option value="${c.id}" ${n>=+c.capacity?'disabled':''}>${esc(c.name)} ${n>=+c.capacity?'(FULL)':''}</option>`;
+  }).join('');
+}
+function renderAll(){ renderStats(); renderStudents(); renderTeachers(); renderClasses(); renderEnrollments(); }
+
+function showTab(id, btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+persist(); renderAll();
+</script>
+</body>
+</html>

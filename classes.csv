@@ -1,0 +1,4 @@
+id,name,teacher_id,schedule,room,capacity,fee
+1,Ballet Basics,1,Mon & Wed 5:00 PM,Studio A,12,80
+2,Hip-Hop Youth,2,Tue & Thu 6:30 PM,Studio B,15,65
+3,Salsa Beginners,3,Sat 10:00 AM,Studio A,10,70
